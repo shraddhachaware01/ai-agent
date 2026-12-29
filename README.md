@@ -30,13 +30,19 @@ That is deliberate: the loop, tools, trace and safety guard can be seen
 and tested with no API key. Slice 2 replaces the brain with a real LLM;
 the loop and tools stay the same.
 
+## Lesson
+
+- [Lesson 1 — Reading one agent trace](docs/lesson-1-trace.md):
+  a real run walked through step by step, why OBSERVE must follow ACT,
+  and 3 self-check questions.
+
 ## Run it
 
 No installation needed — Python 3 only.
 
     python3 demo.py
     python3 demo.py "What is 18 * 7 + 5?"
-    python3 -m unittest discover -s tests -v
+    python3 -m unittest discover -s tests -v   # 13 tests
 
 ## Roadmap
 
