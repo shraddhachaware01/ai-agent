@@ -1,59 +1,111 @@
-# AI Agent — built slice by slice
+# AI Agent — how an agent works inside
 
-A learning project: how does an AI agent actually work, from the inside?
-Built one small, tested slice at a time. Private while learning; it will
-be published when every part can be explained without notes.
+A learning project: an agent that works step by step instead of
+answering in one shot.
 
-## Slice 1 — the agent loop (done)
-
-The one big idea:
-
-    THINK -> choose the next action
-    ACT -> run a tool
+    THINK -> choose the next action (use a tool, or answer)
+    ACT -> run that tool
     OBSERVE -> read the tool result, then think again
 
-The loop repeats until the agent answers, or a safety guard
-(`max_steps`) stops it. An agent must never loop forever.
+The loop repeats until the agent answers or a safety guard stops it.
+Private while learning; it will be published only when every part can
+be explained without notes. **Code-complete is not interview-ready:**
+the explain-back list in [docs/interview.md](docs/interview.md) is
+still pending, starting with why OBSERVE must follow ACT.
 
-Tools in this slice:
+## Architecture
 
-- `calculator` — safe arithmetic (no `eval`, code is rejected)
-- `search_notes` — search a small set of built-in notes
+| File | What it does |
+|---|---|
+| `agent.py` | The loop, the `Brain` interface, `RuleBrain`, safety guards, trace formatting |
+| `brains.py` | `FakeLLMBrain` — a scripted test double, not a model |
+| `gemini_brain.py` | `GeminiBrain` — real Gemini function calling, key from environment only |
+| `tools.py` | `calculator` (safe, rejects code), `search_notes`, `save_note` with human approval |
+| `evaluation.py` + `eval_tasks.json` | 14 fixed tasks, scorer, saved traces in `eval_results.json` |
+| `demo.py` | Command-line demo for all three brains |
+| `tests/` | 35 unit tests, standard library only, no network |
 
-A task can use two tools one after the other, for example:
-"Calculate 12 * 8 and search notes for dsa".
+Brains are swappable: any object with `decide(task, steps) -> Action`
+fits the `Brain` interface, and the loop does not change between the
+rule brain, the fake-LLM double, and Gemini.
 
-### Honest limit
+## Safety guards
 
-Slice 1 uses a simple rule-based planner ("brain"), **not an LLM**.
-That is deliberate: the loop, tools, trace and safety guard can be seen
-and tested with no API key. Slice 2 replaces the brain with a real LLM;
-the loop and tools stay the same.
+Every failure becomes an observation the brain can see — never a hang,
+never a silent crash:
 
-## Lesson
+- `max_steps` — a looping brain is stopped
+- unknown tool — recorded as an error observation
+- wrong arguments — missing/empty/non-string input is rejected before the tool runs
+- tool crash — the exception text becomes the observation
+- tool timeout — a slow tool is abandoned after `tool_timeout` seconds
+  (the thread is a daemon; Python cannot kill it, and the observation
+  says so honestly)
+- repeated identical steps — after `repeat_limit` identical calls the
+  tool is not executed again; the brain is told to change step or answer
 
-- [Lesson 1 — Reading one agent trace](docs/lesson-1-trace.md):
-  a real run walked through step by step, why OBSERVE must follow ACT,
-  and 3 self-check questions.
-- [Lesson 2 — The loop's safety guards](docs/lesson-2-safety-guards.md):
-  `max_steps`, unknown tools and tool crashes as observations, tested
-  with a fake brain that forces each failure.
+## Human approval
+
+`save_note` is the one tool that changes state. It writes only after
+the approval callback returns True. In the demo that callback asks in
+the terminal; tests inject approve/reject. A reject changes nothing —
+a test proves the note list and the file are byte-identical before
+and after.
+
+## Evaluation baseline
+
+`python3 evaluation.py` runs 14 tasks (calculator, search, combined,
+unknown-task refusal, save approve/reject, and one word-numbers task)
+and saves full traces to `eval_results.json`.
+
+Real baseline, actually run on 2026-12-30 with the **rule brain**:
+**13/14**. The one failure is honest and expected: "What is twelve
+plus eight?" — the rule brain cannot read number words. That is the
+kind of task the Gemini brain exists for; its score is not claimed
+until it is run live with a key.
 
 ## Run it
 
-No installation needed — Python 3 only.
+No installation needed — Python 3 standard library only.
 
     python3 demo.py
     python3 demo.py "What is 18 * 7 + 5?"
-    python3 -m unittest discover -s tests -v   # 16 tests
+    python3 demo.py --brain fake
+    python3 evaluation.py
+    python3 -m unittest discover -s tests -v   # 35 tests
 
-## Roadmap
+### Gemini brain
 
-1. Agent loop + tools + trace + safety guard ✅
-2. Real LLM brain (tool calling) — same loop, smarter planner
-3. Memory — remember earlier turns and facts
-4. Planning — break a big task into steps before acting
-5. Safety — human approval before risky actions, prompt-injection tests
-6. Evaluation — a test set that scores task success, not vibes
+The key comes only from the environment, never from Git
+(`.env` is gitignored; do not commit a key):
 
-Light for now: fancy UI and multi-agent systems.
+    export GEMINI_API_KEY="your-key-here"
+    python3 demo.py --brain gemini "What is 18 * 7 + 5?"
+    python3 evaluation.py --brain gemini
+
+Optional: `GEMINI_MODEL` overrides the default model name.
+
+## Honest limits
+
+- The default brain is **rules, not an LLM**. It only understands the
+  demo task shapes (calculations with digits, "search notes for ...",
+  "save note: ...").
+- `FakeLLMBrain` is a **script**, used to test the loop. It does not think.
+- `GeminiBrain` is real API client code with function-calling request
+  building and response parsing, but in this repo it is verified only
+  with a **mocked transport** in tests. It has **not** been
+  live-verified against the real Gemini API yet, because no key was
+  available to the test run. No Gemini score or behaviour is claimed
+  until a live run is done and recorded.
+- Notes search covers three built-in notes, not real files.
+- No memory, no planning, no LangGraph, no multi-agent, no vector
+  database, no UI — by design. Memory/planning get added only if
+  evaluation shows a need.
+- Explain-backs are pending (see docs/interview.md). Until they are
+  done, this project must not be described as interview-ready.
+
+## Lessons
+
+- [Lesson 1 — Reading one agent trace](docs/lesson-1-trace.md)
+- [Lesson 2 — The loop's safety guards](docs/lesson-2-safety-guards.md)
+- [Interview answers and explain-back queue](docs/interview.md)
