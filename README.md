@@ -35,6 +35,9 @@ the loop and tools stay the same.
 - [Lesson 1 — Reading one agent trace](docs/lesson-1-trace.md):
   a real run walked through step by step, why OBSERVE must follow ACT,
   and 3 self-check questions.
+- [Lesson 2 — The loop's safety guards](docs/lesson-2-safety-guards.md):
+  `max_steps`, unknown tools and tool crashes as observations, tested
+  with a fake brain that forces each failure.
 
 ## Run it
 
@@ -42,7 +45,7 @@ No installation needed — Python 3 only.
 
     python3 demo.py
     python3 demo.py "What is 18 * 7 + 5?"
-    python3 -m unittest discover -s tests -v   # 13 tests
+    python3 -m unittest discover -s tests -v   # 16 tests
 
 ## Roadmap
 
