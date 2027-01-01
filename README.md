@@ -10,8 +10,7 @@ answering in one shot.
     OBSERVE -> read the tool result, then think again
 
 The loop repeats until the agent answers or a safety guard stops it.
-Private while learning; it will be published only when every part can
-be explained without notes. **Code-complete is not interview-ready:**
+Public for portfolio review. **Code-complete is not interview-ready:**
 the explain-back list in [docs/interview.md](docs/interview.md) is
 still pending, starting with why OBSERVE must follow ACT.
 
