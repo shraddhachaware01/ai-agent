@@ -33,6 +33,7 @@ class Action:
     tool_args: dict | None = None  # structured args, e.g. from Gemini
     answer: str = ""
     thought: str = ""
+    thought_signature: str = ""  # Gemini 3 echo-back token, if supplied
 
 
 @dataclass
@@ -41,6 +42,7 @@ class Step:
     tool: str
     tool_input: str
     observation: str
+    thought_signature: str = ""
 
 
 @dataclass
@@ -219,7 +221,8 @@ class Agent:
             observation = self._act(action, steps)
             steps.append(Step(thought=action.thought, tool=action.tool,
                               tool_input=action.tool_input,
-                              observation=observation))
+                              observation=observation,
+                              thought_signature=action.thought_signature))
         return AgentResult(
             answer="I stopped because I reached the maximum number of steps.",
             steps=steps, stopped_reason="max_steps")

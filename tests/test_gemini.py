@@ -7,7 +7,7 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from agent import Agent, Step
-from gemini_brain import GeminiBrain
+from gemini_brain import DEFAULT_MODEL, GeminiBrain
 from tools import NoteStore
 
 
@@ -59,6 +59,21 @@ class GeminiBrainTests(unittest.TestCase):
         self.assertEqual(roles, ["user", "model", "user"])
         response = payload["contents"][2]["parts"][0]["functionResponse"]
         self.assertEqual(response["response"]["result"], "2 + 2 = 4")
+
+    def test_history_uses_declared_arg_names_and_echoes_signature(self):
+        brain = GeminiBrain(api_key="test-key",
+                            transport=lambda *a: text_response("ok"))
+        steps = [Step(thought="", tool="search_notes", tool_input="dsa",
+                      observation="found", thought_signature="sig-1")]
+        payload = brain.build_payload("Search notes for dsa", steps)
+        part = payload["contents"][1]["parts"][0]
+        # Declared argument name is "query", never a generic "input".
+        self.assertEqual(part["functionCall"]["args"], {"query": "dsa"})
+        self.assertEqual(part["thoughtSignature"], "sig-1")
+
+    def test_default_model_is_not_the_shut_down_one(self):
+        # gemini-2.0-flash was shut down 2026-06-01 (404 on live calls).
+        self.assertNotIn("2.0", DEFAULT_MODEL)
 
     def test_missing_key_is_an_honest_final_answer(self):
         brain = GeminiBrain(api_key="", transport=lambda *a: text_response("x"))

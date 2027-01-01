@@ -23,11 +23,30 @@ still pending, starting with why OBSERVE must follow ACT.
 | `tools.py` | `calculator` (safe, rejects code), `search_notes`, `save_note` with human approval |
 | `evaluation.py` + `eval_tasks.json` | 14 fixed tasks, scorer, saved traces in `eval_results.json` |
 | `demo.py` | Command-line demo for all three brains |
-| `tests/` | 35 unit tests, standard library only, no network |
+| `tests/` | 38 unit tests, standard library only, no network |
+| `.github/workflows/tests.yml` | CI: unit tests + offline evaluation on Python 3.11/3.12 |
 
 Brains are swappable: any object with `decide(task, steps) -> Action`
 fits the `Brain` interface, and the loop does not change between the
 rule brain, the fake-LLM double, and Gemini.
+
+## What one run looks like
+
+Real output of `python3 demo.py "Calculate 12 * 8 and search notes for dsa"`
+(rule brain, offline):
+
+    Task: Calculate 12 * 8 and search notes for dsa
+      Step 1 THINK:   This task has a calculation, so I will use the calculator tool.
+      Step 1 ACT:     calculator('12 * 8')
+      Step 1 OBSERVE: 12 * 8 = 96
+      Step 2 THINK:   This task asks about my notes, so I will use the search tool.
+      Step 2 ACT:     search_notes('dsa')
+      Step 2 OBSERVE: [dsa plan] DSA plan: arrays and hashing first, ...
+    Final answer: 12 * 8 = 96; [dsa plan] DSA plan: ...
+
+OBSERVE is the point: the second decision is made from the real tool
+result, not a guess. Skip it and the brain decides blind — it can
+repeat a tool, miss an error, or answer from imagination.
 
 ## Safety guards
 
@@ -72,7 +91,7 @@ No installation needed — Python 3 standard library only.
     python3 demo.py "What is 18 * 7 + 5?"
     python3 demo.py --brain fake
     python3 evaluation.py
-    python3 -m unittest discover -s tests -v   # 35 tests
+    python3 -m unittest discover -s tests -v   # 38 tests
 
 ### Gemini brain
 
@@ -83,7 +102,13 @@ The key comes only from the environment, never from Git
     python3 demo.py --brain gemini "What is 18 * 7 + 5?"
     python3 evaluation.py --brain gemini
 
-Optional: `GEMINI_MODEL` overrides the default model name.
+Default model: `gemini-3.6-flash` (the earlier `gemini-2.0-flash`
+default was shut down by Google on 2026-06-01). Optional:
+`GEMINI_MODEL` overrides it. The exact owner-run checklist to
+live-verify Gemini is in
+[docs/gemini-live-test.md](docs/gemini-live-test.md); a Gemini
+evaluation writes `eval_results_gemini.json` and never overwrites
+the rule-brain baseline.
 
 ## Honest limits
 
@@ -109,3 +134,4 @@ Optional: `GEMINI_MODEL` overrides the default model name.
 - [Lesson 1 — Reading one agent trace](docs/lesson-1-trace.md)
 - [Lesson 2 — The loop's safety guards](docs/lesson-2-safety-guards.md)
 - [Interview answers and explain-back queue](docs/interview.md)
+- [Gemini live-test checklist](docs/gemini-live-test.md)

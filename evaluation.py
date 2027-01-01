@@ -67,11 +67,24 @@ def run_evaluation(brain_name: str = "rule", brain_factory=None,
     }
 
 
+def default_out(brain_name: str) -> str:
+    """Each brain keeps its own results file.
+
+    A Gemini run must never overwrite the rule-brain baseline traces.
+    """
+    name = "eval_results.json" if brain_name == "rule" \
+        else f"eval_results_{brain_name}.json"
+    return os.path.join(HERE, name)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run the ai-agent evaluation.")
     parser.add_argument("--brain", choices=["rule", "gemini"], default="rule")
-    parser.add_argument("--out", default=os.path.join(HERE, "eval_results.json"))
+    parser.add_argument("--out", default=None,
+                        help="Default: eval_results.json (rule) or "
+                             "eval_results_gemini.json (gemini)")
     args = parser.parse_args()
+    args.out = args.out or default_out(args.brain)
 
     if args.brain == "gemini":
         from gemini_brain import GeminiBrain

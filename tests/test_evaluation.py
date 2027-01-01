@@ -7,7 +7,7 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from agent import AgentResult, Step
-from evaluation import load_tasks, run_evaluation, score_task
+from evaluation import default_out, load_tasks, run_evaluation, score_task
 
 
 class ScorerTests(unittest.TestCase):
@@ -27,6 +27,13 @@ class ScorerTests(unittest.TestCase):
         scored = score_task(task, wrong_answer)
         self.assertFalse(scored["passed"])
         self.assertEqual(scored["missing_from_answer"], ["42"])
+
+
+class OutputFileTests(unittest.TestCase):
+    def test_gemini_run_never_overwrites_rule_baseline(self):
+        self.assertTrue(default_out("rule").endswith("eval_results.json"))
+        self.assertTrue(
+            default_out("gemini").endswith("eval_results_gemini.json"))
 
 
 class BaselineTests(unittest.TestCase):

@@ -18,7 +18,15 @@ import urllib.request
 from agent import Action
 
 API_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
-DEFAULT_MODEL = "gemini-2.0-flash"
+# gemini-2.0-flash was shut down on 2026-06-01; Google's deprecation
+# page names gemini-3.6-flash as its replacement on the Gemini API.
+# Override with GEMINI_MODEL if Google retires this one too.
+DEFAULT_MODEL = "gemini-3.6-flash"
+
+# Argument name each tool declares; history sent back to Gemini must
+# use these names, not a generic "input".
+ARG_NAMES = {"calculator": "expression", "search_notes": "query",
+             "save_note": "text"}
 
 # Tool declarations sent to Gemini. Names and argument names must match
 # the registry in agent.default_tools.
@@ -83,9 +91,15 @@ class GeminiBrain:
     def build_payload(self, task: str, steps: list) -> dict:
         contents = [{"role": "user", "parts": [{"text": task}]}]
         for step in steps:
-            contents.append({"role": "model", "parts": [
-                {"functionCall": {"name": step.tool,
-                                  "args": {"input": step.tool_input}}}]})
+            arg_name = ARG_NAMES.get(step.tool, "input")
+            part = {"functionCall": {"name": step.tool,
+                                     "args": {arg_name: step.tool_input}}}
+            # Gemini 3 models can attach a thought signature to a
+            # function call; it must be echoed back unchanged.
+            signature = getattr(step, "thought_signature", "")
+            if signature:
+                part["thoughtSignature"] = signature
+            contents.append({"role": "model", "parts": [part]})
             contents.append({"role": "user", "parts": [
                 {"functionResponse": {"name": step.tool,
                                       "response": {"result": step.observation}}}]})
@@ -111,7 +125,8 @@ class GeminiBrain:
                     (v for v in args.values() if isinstance(v, str)), "")
                 return Action(kind="tool", tool=call.get("name", ""),
                               tool_input=tool_input, tool_args=args,
-                              thought=f"Gemini chose the {call.get('name')} tool.")
+                              thought=f"Gemini chose the {call.get('name')} tool.",
+                              thought_signature=part.get("thoughtSignature", ""))
         text = "".join(p.get("text", "") for p in parts).strip()
         return Action(kind="final", answer=text or "Gemini gave no answer.",
                       thought="Gemini answered without a tool.")
