@@ -10,9 +10,15 @@ answering in one shot.
     OBSERVE -> read the tool result, then think again
 
 The loop repeats until the agent answers or a safety guard stops it.
-Public for portfolio review. **Code-complete is not interview-ready:**
-the explain-back list in [docs/interview.md](docs/interview.md) is
-still pending, starting with why OBSERVE must follow ACT.
+
+**Live demo:** https://shraddhachaware01.github.io/ai-agent/ — runs
+the offline rule brain in your browser (same logic as the Python
+demo, honestly not an LLM; Gemini is mock-tested only, see limits).
+
+Public for portfolio; learning still in progress.
+**Code-complete is not interview-ready:** the explain-back list in
+[docs/interview.md](docs/interview.md) is still pending, starting
+with why OBSERVE must follow ACT.
 
 ## Architecture
 
