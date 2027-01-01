@@ -1,5 +1,7 @@
 # AI Agent — how an agent works inside
 
+[![tests](https://github.com/shraddhachaware01/ai-agent/actions/workflows/tests.yml/badge.svg)](https://github.com/shraddhachaware01/ai-agent/actions/workflows/tests.yml)
+
 A learning project: an agent that works step by step instead of
 answering in one shot.
 
